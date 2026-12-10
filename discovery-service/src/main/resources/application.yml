@@ -1,0 +1,32 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-service
+
+eureka:
+  client:
+    # The registry itself must not try to register with, or fetch from, another registry.
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Self-preservation is useful in production but makes local restarts noisy, so it is
+    # switched off for the compose stack and switched back on by the `prod` profile.
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 15000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+eureka:
+  server:
+    enable-self-preservation: true
