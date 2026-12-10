@@ -1,0 +1,35 @@
+# Tests run against in-memory H2 in PostgreSQL compatibility mode. Flyway is disabled because
+# the production migrations use PostgreSQL-specific syntax; Hibernate builds the schema from the
+# entity mapping instead, and the mapping itself is what these tests exercise.
+spring:
+  datasource:
+    url: jdbc:h2:mem:auth_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
+  cloud:
+    discovery:
+      enabled: false
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+shopflow:
+  jwt:
+    secret: integration-test-secret-long-enough-for-hs256
+    access-token-ttl: PT15M
+
+logging:
+  level:
+    org.hibernate.SQL: WARN
