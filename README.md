@@ -122,7 +122,7 @@ mvn -pl discovery-service spring-boot:run           # then the rest, in any orde
 ### Tests
 
 ```bash
-mvn verify                                          # all modules: 78 tests
+mvn verify                                          # all modules: 84 tests
 mvn -pl order-service test                          # unit tests of one module
 open order-service/target/site/jacoco/index.html    # coverage report
 ```
@@ -134,12 +134,16 @@ reflects the whole suite rather than only the unit tests.
 | Module | Tests | Line coverage |
 |---|---|---|
 | `auth-service` | 14 | 92.8% |
-| `product-service` | 20 | 85.7% |
-| `api-gateway` | 9 | 81.7% |
+| `product-service` | 23 | 91.0% |
+| `api-gateway` | 12 | 82.7% |
 | `notification-service` | 6 | 80.9% |
 | `common-lib` | 12 | 71.6% |
 | `order-service` | 17 | 68.5% |
-| **Total** | **78** | **78.8%** |
+| **Total** | **84** | **80.3%** |
+
+One test needs a real Redis (`ProductCacheIT`) and skips itself when none is listening; CI starts
+one as a service container. It exists because a cache serialization bug is invisible to an
+in-memory cache — see [Design decisions](#design-decisions).
 
 Every service has a test that boots its full application context, because unit tests pass
 happily while the real wiring is broken — a missing bean or a typo in the route YAML would
@@ -294,6 +298,18 @@ rather than quietly corrupting data.
 An unknown email and a wrong password return the identical 401 body, so the endpoint cannot be
 used to enumerate accounts. There is a test asserting the two responses match.
 
+**The gateway's public routes are matched on method as well as path.**
+`GET /api/products` is open to anyone while `POST /api/products` is not, and both are the same
+path — a path-only rule made the whole catalogue require a token, which contradicted what
+`product-service` itself allowed. Running the stack is what found it.
+
+**The product cache names the type it stores.**
+The generic JSON serializer, handed the application's own ObjectMapper, writes no type
+information: the first read cached fine and every read after it came back as a `LinkedHashMap`
+and failed with a `ClassCastException`. A record cannot be fixed by polymorphic typing either, so
+the `products` cache uses a serializer bound to `ProductResponse`. No unit test could catch this
+— the in-memory cache stores the object itself — so `ProductCacheIT` runs against a real Redis.
+
 **Money is `BigDecimal` with an explicit scale, never `double`.**
 Order totals are derived from the lines rather than accepted from the caller.
 
@@ -312,7 +328,8 @@ than a pretended one.
 - **Reservations are not timed out.** A cancelled order releases stock, but there is no job to
   reclaim stock from an order stuck in a failed state.
 - **Tests use H2, not PostgreSQL.** Testcontainers would test against the real engine and the
-  real migrations; H2 in PostgreSQL mode is a compromise that keeps CI fast.
+  real migrations; H2 in PostgreSQL mode is a compromise that keeps CI fast. The migrations
+  themselves have been run against PostgreSQL 16 by hand, but nothing stops them drifting.
 - **Gateway rate limiting is per user or IP only**, with no per-endpoint tiers.
 
 ---
