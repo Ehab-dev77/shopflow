@@ -13,6 +13,7 @@ import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -40,19 +41,37 @@ public class AuthenticationGatewayFilter implements GlobalFilter, Ordered {
     public static final String HEADER_USER_NAME = "X-User-Name";
     public static final String HEADER_USER_ROLES = "X-User-Roles";
 
-    /** Paths reachable without a token. Everything else requires one. */
-    private static final List<String> PUBLIC_PATHS = List.of(
-            "/api/auth/register",
-            "/api/auth/login",
-            "/api/auth/refresh",
-            "/actuator/**",
-            "/*/actuator/**",
-            "/v3/api-docs/**",
-            "/*/v3/api-docs/**",
-            "/swagger-ui/**",
-            "/*/swagger-ui/**");
+    /**
+     * Routes reachable without a token. The method matters: browsing the catalogue is public,
+     * but creating or changing a product is not, and both live under {@code /api/products}.
+     * A rule with a {@code null} method matches any method.
+     */
+    private record PublicRoute(HttpMethod method, String pattern) {
+
+        boolean matches(HttpMethod requestMethod, String path) {
+            return (method == null || method.equals(requestMethod))
+                    && PATH_MATCHER.match(pattern, path);
+        }
+    }
 
     private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
+
+    private static final List<PublicRoute> PUBLIC_ROUTES = List.of(
+            // Signing in and signing up cannot require being signed in.
+            new PublicRoute(HttpMethod.POST, "/api/auth/register"),
+            new PublicRoute(HttpMethod.POST, "/api/auth/login"),
+            new PublicRoute(HttpMethod.POST, "/api/auth/refresh"),
+            // Reading the catalogue is open to anyone; writing to it is admin-only and so is
+            // deliberately absent from this list.
+            new PublicRoute(HttpMethod.GET, "/api/products"),
+            new PublicRoute(HttpMethod.GET, "/api/products/**"),
+            // Operational and documentation endpoints.
+            new PublicRoute(null, "/actuator/**"),
+            new PublicRoute(null, "/*/actuator/**"),
+            new PublicRoute(null, "/v3/api-docs/**"),
+            new PublicRoute(null, "/*/v3/api-docs/**"),
+            new PublicRoute(null, "/swagger-ui/**"),
+            new PublicRoute(null, "/*/swagger-ui/**"));
 
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper;
@@ -65,8 +84,9 @@ public class AuthenticationGatewayFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getPath().value();
+        HttpMethod method = exchange.getRequest().getMethod();
 
-        if (isPublic(path)) {
+        if (isPublic(method, path)) {
             // Strip spoofed identity headers even on public routes.
             return chain.filter(exchange.mutate().request(stripIdentityHeaders(exchange)).build());
         }
@@ -95,8 +115,8 @@ public class AuthenticationGatewayFilter implements GlobalFilter, Ordered {
         }
     }
 
-    private boolean isPublic(String path) {
-        return PUBLIC_PATHS.stream().anyMatch(pattern -> PATH_MATCHER.match(pattern, path));
+    private boolean isPublic(HttpMethod method, String path) {
+        return PUBLIC_ROUTES.stream().anyMatch(route -> route.matches(method, path));
     }
 
     private ServerHttpRequest stripIdentityHeaders(ServerWebExchange exchange) {

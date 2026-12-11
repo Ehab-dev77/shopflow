@@ -156,7 +156,7 @@ class AuthenticationGatewayFilterTest {
     @Test
     @DisplayName("the login and registration routes are reachable without a token")
     void publicRoutesSkipVerification() {
-        for (String path : List.of("/api/auth/login", "/api/auth/register", "/actuator/health")) {
+        for (String path : List.of("/api/auth/login", "/api/auth/register")) {
             MockServerWebExchange exchange =
                     MockServerWebExchange.from(MockServerHttpRequest.post(path));
 
@@ -165,6 +165,54 @@ class AuthenticationGatewayFilterTest {
 
             assertThat(chain.called).as("%s must be public", path).isTrue();
         }
+    }
+
+    @Test
+    @DisplayName("browsing the catalogue needs no token")
+    void catalogueReadsArePublic() {
+        for (String path : List.of("/api/products", "/api/products/LAPTOP-DELL-5420")) {
+            MockServerWebExchange exchange =
+                    MockServerWebExchange.from(MockServerHttpRequest.get(path));
+
+            CapturingChain chain = new CapturingChain();
+            filter.filter(exchange, chain).block();
+
+            assertThat(chain.called)
+                    .as("GET %s must be reachable without signing in", path)
+                    .isTrue();
+        }
+    }
+
+    @Test
+    @DisplayName("writing to the catalogue still needs a token, on the very same path")
+    void catalogueWritesAreNotPublic() {
+        MockServerWebExchange post =
+                MockServerWebExchange.from(MockServerHttpRequest.post("/api/products"));
+        CapturingChain postChain = new CapturingChain();
+        filter.filter(post, postChain).block();
+
+        assertThat(post.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(postChain.called).isFalse();
+
+        MockServerWebExchange delete = MockServerWebExchange.from(
+                MockServerHttpRequest.delete("/api/products/LAPTOP-DELL-5420").build());
+        CapturingChain deleteChain = new CapturingChain();
+        filter.filter(delete, deleteChain).block();
+
+        assertThat(delete.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(deleteChain.called).isFalse();
+    }
+
+    @Test
+    @DisplayName("the health endpoint is public for any method")
+    void actuatorIsPublic() {
+        MockServerWebExchange exchange =
+                MockServerWebExchange.from(MockServerHttpRequest.get("/actuator/health"));
+
+        CapturingChain chain = new CapturingChain();
+        filter.filter(exchange, chain).block();
+
+        assertThat(chain.called).isTrue();
     }
 
     /** Records the exchange the filter passed on, or that it passed nothing on at all. */
