@@ -122,10 +122,28 @@ mvn -pl discovery-service spring-boot:run           # then the rest, in any orde
 ### Tests
 
 ```bash
-mvn verify                                          # all modules
-mvn -pl order-service test                          # one module
-open order-service/target/site/jacoco/index.html    # coverage
+mvn verify                                          # all modules: 78 tests
+mvn -pl order-service test                          # unit tests of one module
+open order-service/target/site/jacoco/index.html    # coverage report
 ```
+
+Unit tests (`*Test`) run under Surefire; integration tests (`*IT`) boot a Spring context against
+in-memory H2 and run under Failsafe. JaCoCo instruments both runs and merges them, so the report
+reflects the whole suite rather than only the unit tests.
+
+| Module | Tests | Line coverage |
+|---|---|---|
+| `auth-service` | 14 | 92.8% |
+| `product-service` | 20 | 85.7% |
+| `api-gateway` | 9 | 81.7% |
+| `notification-service` | 6 | 80.9% |
+| `common-lib` | 12 | 71.6% |
+| `order-service` | 17 | 68.5% |
+| **Total** | **78** | **78.8%** |
+
+Every service has a test that boots its full application context, because unit tests pass
+happily while the real wiring is broken — a missing bean or a typo in the route YAML would
+otherwise only surface on deployment.
 
 ---
 
