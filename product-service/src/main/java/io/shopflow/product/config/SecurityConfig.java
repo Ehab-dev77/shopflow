@@ -1,6 +1,8 @@
 package io.shopflow.product.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.shopflow.common.web.GatewayHeaderAuthenticationFilter;
+import io.shopflow.common.web.JsonSecurityErrorHandlers;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -18,7 +20,8 @@ public class SecurityConfig {
      * gateway, so they are permitted here and protected by network isolation.
      */
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper objectMapper)
+            throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
@@ -35,6 +38,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/products/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/products/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
+                .exceptionHandling(handling -> handling
+                        .authenticationEntryPoint(
+                                JsonSecurityErrorHandlers.unauthorizedEntryPoint(objectMapper))
+                        .accessDeniedHandler(
+                                JsonSecurityErrorHandlers.forbiddenHandler(objectMapper)))
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .build();

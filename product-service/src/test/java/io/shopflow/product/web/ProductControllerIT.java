@@ -96,7 +96,8 @@ class ProductControllerIT {
                         .header(GatewayHeaderAuthenticationFilter.HEADER_USER_NAME, "customer@example.com")
                         .header(GatewayHeaderAuthenticationFilter.HEADER_USER_ROLES, "ROLE_CUSTOMER")
                         .content(objectMapper.writeValueAsString(newProductRequest("NEW-SKU-1"))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("ACCESS_DENIED"));
     }
 
     @Test
@@ -105,7 +106,8 @@ class ProductControllerIT {
         mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(newProductRequest("NEW-SKU-2"))))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("UNAUTHENTICATED"));
     }
 
     @Test

@@ -1,6 +1,8 @@
 package io.shopflow.auth.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.shopflow.common.security.JwtTokenProvider;
+import io.shopflow.common.web.JsonSecurityErrorHandlers;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -30,7 +32,8 @@ public class SecurityConfig {
      * registration and login endpoints is the business logic itself, not a filter.
      */
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper objectMapper)
+            throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
@@ -40,6 +43,11 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**", "/v3/api-docs/**", "/swagger-ui/**",
                                 "/swagger-ui.html").permitAll()
                         .anyRequest().denyAll())
+                .exceptionHandling(handling -> handling
+                        .authenticationEntryPoint(
+                                JsonSecurityErrorHandlers.unauthorizedEntryPoint(objectMapper))
+                        .accessDeniedHandler(
+                                JsonSecurityErrorHandlers.forbiddenHandler(objectMapper)))
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .build();

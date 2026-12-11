@@ -1,6 +1,8 @@
 package io.shopflow.order.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.shopflow.common.web.GatewayHeaderAuthenticationFilter;
+import io.shopflow.common.web.JsonSecurityErrorHandlers;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -15,7 +17,8 @@ public class SecurityConfig {
 
     /** Every order endpoint requires an identity; ownership is then checked in the service. */
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper objectMapper)
+            throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
@@ -27,6 +30,11 @@ public class SecurityConfig {
                                 "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/orders/**").authenticated()
                         .anyRequest().denyAll())
+                .exceptionHandling(handling -> handling
+                        .authenticationEntryPoint(
+                                JsonSecurityErrorHandlers.unauthorizedEntryPoint(objectMapper))
+                        .accessDeniedHandler(
+                                JsonSecurityErrorHandlers.forbiddenHandler(objectMapper)))
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .build();
