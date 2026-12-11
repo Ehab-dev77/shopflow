@@ -69,17 +69,53 @@
                     <artifactId>jacoco-maven-plugin</artifactId>
                     <version>${jacoco.version}</version>
                     <executions>
+                        <!-- Instrument the unit tests (Surefire). -->
                         <execution>
+                            <id>prepare-agent-unit</id>
                             <goals>
                                 <goal>prepare-agent</goal>
                             </goals>
                         </execution>
+                        <!--
+                            Instrument the integration tests (Failsafe) into a second exec file.
+                            Without this the ITs run but contribute nothing to coverage, which
+                            makes a well-tested service look untested.
+                        -->
                         <execution>
-                            <id>report</id>
-                            <phase>test</phase>
+                            <id>prepare-agent-integration</id>
+                            <goals>
+                                <goal>prepare-agent-integration</goal>
+                            </goals>
+                        </execution>
+                        <!-- Combine both runs so one report reflects the whole test suite. -->
+                        <execution>
+                            <id>merge-exec-files</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>merge</goal>
+                            </goals>
+                            <configuration>
+                                <fileSets>
+                                    <fileSet>
+                                        <directory>${project.build.directory}</directory>
+                                        <includes>
+                                            <include>jacoco.exec</include>
+                                            <include>jacoco-it.exec</include>
+                                        </includes>
+                                    </fileSet>
+                                </fileSets>
+                                <destFile>${project.build.directory}/jacoco-merged.exec</destFile>
+                            </configuration>
+                        </execution>
+                        <execution>
+                            <id>report-merged</id>
+                            <phase>verify</phase>
                             <goals>
                                 <goal>report</goal>
                             </goals>
+                            <configuration>
+                                <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
+                            </configuration>
                         </execution>
                     </executions>
                 </plugin>
@@ -89,6 +125,23 @@
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
+            </plugin>
+            <!--
+                Surefire runs the fast unit tests (*Test); Failsafe runs the integration tests
+                (*IT), which boot a Spring context and an in-memory database. Without this,
+                every *IT class is silently skipped by `mvn verify`.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
