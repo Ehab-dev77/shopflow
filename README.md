@@ -1,4 +1,31 @@
+<div align="center">
+
 # ShopFlow
+
+**An e-commerce backend built as six Spring Boot microservices**
+
+[![CI](https://github.com/Ehab-dev77/shopflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Ehab-dev77/shopflow/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4-6DB33F?logo=springboot&logoColor=white)
+![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2024.0-6DB33F?logo=spring&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-FF6600?logo=rabbitmq&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-80.3%25-brightgreen)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+[Architecture](#architecture) ·
+[Tech stack](#tech-stack) ·
+[Running it](#running-it) ·
+[API walkthrough](#walking-through-the-api) ·
+[Design decisions](#design-decisions) ·
+[Known gaps](#known-gaps)
+
+</div>
+
+---
 
 An e-commerce backend built as six Spring Boot microservices, with service discovery, an API
 gateway, JWT authentication, Redis caching, event-driven notifications over RabbitMQ, and a
@@ -89,7 +116,7 @@ flowchart TB
 ### With Docker (recommended)
 
 ```bash
-git clone https://github.com/USERNAME/shopflow.git
+git clone https://github.com/Ehab-dev77/shopflow.git
 cd shopflow
 cp .env.example .env     # then change SHOPFLOW_JWT_SECRET
 docker compose up --build
@@ -353,3 +380,13 @@ shopflow/
 Each service follows the same internal shape: `domain` (entities and repositories, where the
 business rules live), `dto` (request and response records, kept separate from the entities),
 `service` (orchestration), `web` (controllers and the exception handler), `config`.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+## Author
+
+**Ahmed Ehab Hassan** — [@Ehab-dev77](https://github.com/Ehab-dev77)
