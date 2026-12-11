@@ -33,6 +33,21 @@
             <scope>runtime</scope>
         </dependency>
         <!--
+            Declared explicitly: jjwt-jackson pulls jackson-databind in at 'runtime' scope, and
+            that nearest declaration wins over the 'provided' copy inside spring-boot-starter-web,
+            which leaves ObjectMapper off the compile classpath.
+        -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <!--
             Servlet security is 'provided': the downstream services already bring it, and the
             reactive gateway must not inherit it transitively.
         -->
