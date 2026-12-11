@@ -1,3 +1,6 @@
+# RabbitMQ auto-configuration stays on so the ConnectionFactory bean exists and RabbitConfig
+# can be built; the connection itself is lazy, so no broker is contacted. The listener
+# container is kept from starting because there is nothing to listen to.
 spring:
   datasource:
     url: jdbc:h2:mem:order_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
@@ -12,9 +15,10 @@ spring:
         dialect: org.hibernate.dialect.H2Dialect
   flyway:
     enabled: false
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
 
 eureka:
   client:

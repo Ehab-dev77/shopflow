@@ -1,0 +1,16 @@
+# The gateway needs no database. Redis is not running in tests; the rate limiter's beans are
+# created without a connection, which is exactly what this smoke test checks.
+spring:
+  main:
+    web-application-type: reactive
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+shopflow:
+  jwt:
+    secret: gateway-test-secret-long-enough-for-hs256
+    access-token-ttl: PT30M
